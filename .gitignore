@@ -1,0 +1,17 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+.vercel/
+api/index.js
+api/index.js.map
+.vercel-env-vars.json
+sts_db.json
+vercel-*.json
+vercel-*.txt
+sts-deploy-*.txt
+scripts/*-output.txt

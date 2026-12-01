@@ -1,0 +1,22 @@
+[Unit]
+Description=School Portal Node service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=schoolportal
+Group=schoolportal
+WorkingDirectory=/opt/school-portal
+EnvironmentFile=/opt/school-portal/.env
+ExecStart=/usr/bin/node /opt/school-portal/dist/server.cjs
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadOnlyPaths=/opt/school-portal
+
+[Install]
+WantedBy=multi-user.target

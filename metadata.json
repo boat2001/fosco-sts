@@ -1,0 +1,6 @@
+{
+  "name": "STS Out Programme Attendance Management System",
+  "description": "Enterprise Attendance Management System with QR Scanning, Geofencing, Face Liveness Verification, Admin Approvals & Analytics",
+  "requestFramePermissions": ["camera", "geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

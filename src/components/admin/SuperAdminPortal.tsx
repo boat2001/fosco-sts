@@ -1,3 +1,4 @@
+import { browserStorage } from '../../utils/browserCompatibility';
 import React, { useState } from 'react';
 import { LayoutDashboard, Users, School, Upload, UserRoundCog, ShieldCheck, Clock3, FileText, ClipboardCheck, Settings, SlidersHorizontal, KeyRound } from 'lucide-react';
 import { PortalSidebar, PortalNavSection } from './PortalSidebar';
@@ -63,11 +64,11 @@ type SuperAdminPortalProps = {
 
 export const SuperAdminPortal: React.FC<SuperAdminPortalProps> = ({ navOpen, onCloseNavigation }) => {
   const [activeTab, setActiveTab] = useState<SuperAdminTab>(() => {
-    const savedTab = localStorage.getItem('sts-admin-active-tab') as SuperAdminTab | null;
+    const savedTab = browserStorage.getItem('sts-admin-active-tab') as SuperAdminTab | null;
     return savedTab || 'OVERVIEW';
   });
   React.useEffect(() => {
-    localStorage.setItem('sts-admin-active-tab', activeTab);
+    browserStorage.setItem('sts-admin-active-tab', activeTab);
   }, [activeTab]);
   return (
     <div className="min-h-screen bg-slate-50 lg:flex">

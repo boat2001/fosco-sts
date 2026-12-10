@@ -1,3 +1,4 @@
+import { browserStorage } from '../utils/browserCompatibility';
 /**
  * STS Management System
  * Authentication & State Context
@@ -5,6 +6,7 @@
 
 import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { User, StudentStats, SystemNotification } from '../types';
+import { isSessionUser } from '../utils/sessionValidation';
 
 export type LoginErrorCode =
   | 'VALIDATION'
@@ -45,27 +47,28 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(() => {
     try {
-      const savedUser = localStorage.getItem('sts_saved_user');
+      const savedUser = browserStorage.getItem('sts_saved_user');
       // A cached profile is only meaningful alongside a stored session.
-      if (!savedUser || !localStorage.getItem('sts_user_id') || !localStorage.getItem('sts_token')) {
-        localStorage.removeItem('sts_saved_user');
+      if (!savedUser || !browserStorage.getItem('sts_user_id') || !browserStorage.getItem('sts_token')) {
+        browserStorage.removeItem('sts_saved_user');
         return null;
       }
-      return JSON.parse(savedUser) as User;
+      const parsed = JSON.parse(savedUser);
+      return isSessionUser(parsed) ? parsed : null;
     } catch {
       return null;
     }
   });
-  const [token, setToken] = useState<string | null>(null);
+  const [token, setToken] = useState<string | null>(() => browserStorage.getItem('sts_token'));
   const [isLoading, setIsLoading] = useState<boolean>(() => {
     try {
-      return Boolean(localStorage.getItem('sts_user_id') && localStorage.getItem('sts_token'));
+      return Boolean(browserStorage.getItem('sts_user_id') && browserStorage.getItem('sts_token'));
     } catch {
       return false;
     }
   });
   const [activeView, setActiveView] = useState<'APP' | 'ADMIN_PORTAL' | 'COORDINATOR_PORTAL' | 'LOGIN'>(() => {
-    const savedView = localStorage.getItem('sts_active_view');
+    const savedView = browserStorage.getItem('sts_active_view');
     return savedView === 'APP' || savedView === 'ADMIN_PORTAL' || savedView === 'COORDINATOR_PORTAL' || savedView === 'LOGIN'
       ? savedView
       : 'LOGIN';
@@ -82,12 +85,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Load initial session or demo account
   useEffect(() => {
-    localStorage.setItem('sts_active_view', activeView);
+    browserStorage.setItem('sts_active_view', activeView);
   }, [activeView]);
 
   useEffect(() => {
-    const savedUserId = localStorage.getItem('sts_user_id');
-    const savedToken = localStorage.getItem('sts_token');
+    const savedUserId = browserStorage.getItem('sts_user_id');
+    const savedToken = browserStorage.getItem('sts_token');
 
     if (savedUserId && savedToken) {
       void fetchUser(savedUserId, savedToken, true);
@@ -146,18 +149,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const controller = new AbortController();
         const timeoutId = window.setTimeout(() => controller.abort(), 7000);
         let res: Response;
+        let data: any;
         try {
           res = await fetch(`/api/auth/me/${encodeURIComponent(userId)}`, { headers: { Authorization: `Bearer ${authToken}` }, signal: controller.signal });
+          if (res.ok) data = await res.json();
         } finally {
           window.clearTimeout(timeoutId);
         }
         if (generation !== sessionGeneration.current) return;
         if (res.ok) {
-          const data = await res.json();
+          if (!isSessionUser(data?.user) || data.user.id !== userId) throw new Error('Invalid session profile response');
           setUser(data.user);
-          localStorage.setItem('sts_saved_user', JSON.stringify(data.user));
+          browserStorage.setItem('sts_saved_user', JSON.stringify(data.user));
           setToken(authToken);
-          const savedView = localStorage.getItem('sts_active_view');
+          const savedView = browserStorage.getItem('sts_active_view');
           if (data.user.role === 'ADMIN') {
             setActiveView(savedView === 'APP' ? 'APP' : 'ADMIN_PORTAL');
           } else if (data.user.role === 'STS_COORDINATOR') {
@@ -169,10 +174,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             void fetchNotifications(data.user.id, authToken);
             if (data.user.role === 'STUDENT') void fetchStatsForStudent(data.user.id, authToken);
           }
-        } else {
-          localStorage.removeItem('sts_user_id');
-          localStorage.removeItem('sts_token');
-          localStorage.removeItem('sts_saved_user');
+        } else if (res.status === 401 || res.status === 403) {
+          browserStorage.removeItem('sts_user_id');
+          browserStorage.removeItem('sts_token');
+          browserStorage.removeItem('sts_saved_user');
           setUser(null);
           setToken(null);
           setNotifications([]);
@@ -183,7 +188,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         console.error('Error fetching current user:', err);
         // Keep the restored account and active view available on poor or offline connections.
       } finally {
-        setIsLoading(false);
+        if (generation === sessionGeneration.current) setIsLoading(false);
       }
     })();
     profileRequests.current.set(requestKey, request);
@@ -209,8 +214,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           body: JSON.stringify({ identifier: identifier.trim(), password: pass }),
           signal: controller.signal
         });
-        const data = await res.json().catch(() => ({}));
-        return { res, data };
+        const data = await res.json().catch(() => null);
+        if (res.ok && (!isSessionUser(data?.user) || typeof data?.token !== 'string' || !data.token)) {
+          throw new Error('Invalid sign-in response');
+        }
+        return { res, data: data || {} };
       } finally {
         window.clearTimeout(timeoutId);
       }
@@ -267,11 +275,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       setUser(data.user);
       setToken(data.token);
-      localStorage.setItem('sts_saved_user', JSON.stringify(data.user));
+      browserStorage.setItem('sts_saved_user', JSON.stringify(data.user));
       setNotifications([]);
       setStudentStats(null);
-      localStorage.setItem('sts_user_id', data.user.id);
-      localStorage.setItem('sts_token', data.token);
+      browserStorage.setItem('sts_user_id', data.user.id);
+      browserStorage.setItem('sts_token', data.token);
 
       if (data.user.role === 'ADMIN') {
         setActiveView('ADMIN_PORTAL');
@@ -296,12 +304,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setToken(null);
     setNotifications([]);
     setStudentStats(null);
-    localStorage.removeItem('sts_user_id');
-    localStorage.removeItem('sts_token');
-    localStorage.removeItem('sts_active_view');
-    localStorage.removeItem('sts_saved_user');
-    localStorage.removeItem('sts-admin-active-tab');
-    localStorage.removeItem('sts-coordinator-active-tab');
+    browserStorage.removeItem('sts_user_id');
+    browserStorage.removeItem('sts_token');
+    browserStorage.removeItem('sts_active_view');
+    browserStorage.removeItem('sts_saved_user');
+    browserStorage.removeItem('sts-admin-active-tab');
+    browserStorage.removeItem('sts-coordinator-active-tab');
     setActiveView('LOGIN');
   };
 

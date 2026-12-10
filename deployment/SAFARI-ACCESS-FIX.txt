@@ -1,0 +1,47 @@
+Safari / iOS access fix - 10 December 2026
+
+The reported dashboard crash was caused by an unconditional crypto.randomUUID
+call during rendering. HTTP pages and Safari before 15.4 do not expose that API.
+Request IDs now use crypto.getRandomValues when randomUUID is unavailable.
+Registration and officer creation use the same fix.
+
+Blocked browser storage can also throw after successful authentication and
+produce a generic sign-in error. Screens now share storage with a memory fallback.
+When persistence is blocked, reloading requires signing in again.
+The original sign-in screenshot alone does not establish its server-side cause.
+
+Deploy the rebuilt application using CPANEL-UPDATE.txt, then restart the Node app.
+In cPanel, verify a valid SSL certificate for sts.fosco.edu.gh and enable Force
+HTTPS Redirect for that domain. The screenshots show HTTP; camera and location
+features require HTTPS even with the request-ID fix. PUBLIC_APP_URL alone does
+not redirect incoming traffic. Preserve hosting-managed Passenger configuration.
+
+Verify that http://sts.fosco.edu.gh redirects to https://sts.fosco.edu.gh before
+signing in. Test Safari on macOS and iOS: sign-in, student dashboard, registration,
+admin/student view switching, camera/location permission prompts, and sign-out.
+Close/reopen installed PWAs or refresh to receive the new build.
+If sign-in still fails, inspect /api/auth/login status and server logs without
+recording passwords or tokens. Check /api/health as described in CPANEL-UPDATE.txt.
+
+Local regression tests emulate missing randomUUID and blocked/quota-limited
+storage. Actual macOS/iOS device verification and hosting changes remain required.
+
+Additional stability review:
+- Navigation uses a memory fallback when sessionStorage is blocked.
+- Session restoration preserves sign-in on temporary server failures; explicit
+  401/403 responses still clear the session. Cached tokens remain available for
+  a restored profile during a temporary connection failure.
+- Cached profiles and successful login/profile responses are validated before
+  rendering. Profile response bodies share the request timeout. Late profile
+  responses cannot restore an account after logout or a newer login.
+- Attendance camera requests are invalidated on close/unmount/restart. Late
+  streams are stopped and stale QR/face results are ignored.
+- Unavailable camera APIs show HTTPS/browser guidance. Native QR initialization
+  failures fall back to the canvas decoder. Video readiness listeners are cleaned
+  up on timeout as well as successful loading.
+
+Validation: 77 tests passed, TypeScript check passed, production build passed.
+Test on devices: close attendance while camera permission is pending, reopen it,
+deny camera permission, navigate with browser storage disabled, and restore a
+session during a temporary server outage. These UI/device paths were reviewed
+in code but have not been exercised on physical Apple devices here.

@@ -1,5 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
+import { browserSessionStorage } from './utils/browserCompatibility';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { Navbar } from './components/Navbar';
 import { LoginScreen } from './components/LoginScreen';
@@ -45,7 +46,7 @@ const AppContent: React.FC = () => {
     const storageKey = `sts-${key}-nav-open`;
     setPortalNavigation(current => {
       const next = !current[key];
-      sessionStorage.setItem(storageKey, String(next));
+      browserSessionStorage.setItem(storageKey, String(next));
       return { ...current, [key]: next };
     });
   };
@@ -55,7 +56,7 @@ const AppContent: React.FC = () => {
     const key = activeNavigationKey;
     const storageKey = `sts-${key}-nav-open`;
     setPortalNavigation(current => ({ ...current, [key]: false }));
-    sessionStorage.setItem(storageKey, 'false');
+    browserSessionStorage.setItem(storageKey, 'false');
   };
 
   const navigationOpen = activeNavigationKey ? portalNavigation[activeNavigationKey] : false;

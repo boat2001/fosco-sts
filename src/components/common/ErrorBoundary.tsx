@@ -1,3 +1,4 @@
+import { browserStorage } from '../../utils/browserCompatibility';
 import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { AlertTriangle, RefreshCw, LogOut } from 'lucide-react';
 
@@ -35,7 +36,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
   private handleClearAndLogin = () => {
     try {
-      localStorage.clear();
+      ['sts_user_id', 'sts_token', 'sts_saved_user', 'sts_active_view'].forEach(key => browserStorage.removeItem(key));
       sessionStorage.clear();
     } catch {
       // Ignore storage errors

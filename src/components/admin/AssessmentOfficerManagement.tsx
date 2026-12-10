@@ -1,3 +1,4 @@
+import { createRequestId } from '../../utils/browserCompatibility';
 import React, { useRef, useState } from 'react';
 import { KeyRound, Loader2, Trash2, UserPlus, Users } from 'lucide-react';
 import { User } from '../../types';
@@ -15,7 +16,7 @@ export const AssessmentOfficerManagement: React.FC = () => {
   const [officers, setOfficers] = useState<User[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [deletingId, setDeletingId] = useState<string | null>(null);
-  const requestId = useRef(crypto.randomUUID());
+  const requestId = useRef(createRequestId());
 
   const loadOfficers = async () => {
     if (!token) return;
@@ -37,7 +38,7 @@ export const AssessmentOfficerManagement: React.FC = () => {
       const response = await fetch('/api/assessment-officers', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Idempotency-Key': requestId.current, ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ firstName, lastName, phone }) });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) { setMessage(data.error || 'Account creation failed.'); return; }
-      setCredentials({ email: data.email, password: data.password }); setFirstName(''); setLastName(''); setPhone(''); requestId.current = crypto.randomUUID(); setMessage('Assessment Officer account created.'); await loadOfficers();
+      setCredentials({ email: data.email, password: data.password }); setFirstName(''); setLastName(''); setPhone(''); requestId.current = createRequestId(); setMessage('Assessment Officer account created.'); await loadOfficers();
     } catch { setMessage('Network error. Please try again.'); } finally { setSaving(false); }
   };
 

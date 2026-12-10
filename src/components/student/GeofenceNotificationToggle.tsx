@@ -1,3 +1,4 @@
+import { browserStorage } from '../../utils/browserCompatibility';
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -58,7 +59,7 @@ export const GeofenceNotificationToggle: React.FC<GeofenceNotificationToggleProp
 
   const [settings, setSettings] = useState<GeofenceNotificationSettings>(() => {
     try {
-      const saved = localStorage.getItem(storageKey);
+      const saved = browserStorage.getItem(storageKey);
       return saved ? JSON.parse(saved) : DEFAULT_SETTINGS;
     } catch {
       return DEFAULT_SETTINGS;
@@ -67,7 +68,7 @@ export const GeofenceNotificationToggle: React.FC<GeofenceNotificationToggleProp
 
   const [alertHistory, setAlertHistory] = useState<BoundaryAlertEvent[]>(() => {
     try {
-      const saved = localStorage.getItem(logStorageKey);
+      const saved = browserStorage.getItem(logStorageKey);
       const events = saved ? JSON.parse(saved) : [];
       return Array.isArray(events) ? events.filter((event: BoundaryAlertEvent) => event.source === 'geolocation') : [];
     } catch {
@@ -90,7 +91,7 @@ export const GeofenceNotificationToggle: React.FC<GeofenceNotificationToggleProp
   // Save settings when modified
   useEffect(() => {
     try {
-      localStorage.setItem(storageKey, JSON.stringify(settings));
+      browserStorage.setItem(storageKey, JSON.stringify(settings));
     } catch (e) {
       console.error('Failed to persist geofence notification settings:', e);
     }
@@ -156,7 +157,7 @@ export const GeofenceNotificationToggle: React.FC<GeofenceNotificationToggleProp
       setAlertHistory(current => {
         const updated = [event, ...current].slice(0, 10);
         try {
-          localStorage.setItem(logStorageKey, JSON.stringify(updated));
+          browserStorage.setItem(logStorageKey, JSON.stringify(updated));
         } catch {
           // Keep the event visible for this session when local storage is unavailable.
         }

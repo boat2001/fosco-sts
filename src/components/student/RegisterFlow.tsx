@@ -1,3 +1,4 @@
+import { createRequestId } from '../../utils/browserCompatibility';
 /**
  * STS Management System
  * 3-Step Student Registration Flow
@@ -446,7 +447,7 @@ const handleNextStep2 = (e: React.FormEvent) => {
   };
 
   const [showSuccessModal, setShowSuccessModal] = useState(false);
-  const registrationRequestId = useRef(crypto.randomUUID());
+  const registrationRequestId = useRef(createRequestId());
   const [registeredId, setRegisteredId] = useState('');
 
   const handleSubmitRegistration = async (e: React.FormEvent) => {

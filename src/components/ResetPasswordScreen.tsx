@@ -1,3 +1,4 @@
+import { browserStorage } from '../utils/browserCompatibility';
 import React, { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { Lock, AlertCircle, CheckCircle2 } from 'lucide-react';
@@ -28,8 +29,8 @@ export const ResetPasswordScreen: React.FC = () => {
   }, []);
 
   const returnToLogin = () => {
-    localStorage.removeItem('sts_user_id');
-    localStorage.removeItem('sts_token');
+    browserStorage.removeItem('sts_user_id');
+    browserStorage.removeItem('sts_token');
     window.history.replaceState(null, '', '/');
     setActiveView('LOGIN');
   };

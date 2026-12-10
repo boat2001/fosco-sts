@@ -1,10 +1,11 @@
+param([string]$ArchiveName = 'sts-cpanel-update-2026-12-10.zip')
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $projectRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $outputDirectory = Join-Path $projectRoot 'artifacts'
 [IO.Directory]::CreateDirectory($outputDirectory) | Out-Null
-$archivePath = Join-Path $outputDirectory 'sts-cpanel-update-2026-12-10.zip'
+$archivePath = Join-Path $outputDirectory $ArchiveName
 $fileStream = [IO.File]::Open($archivePath, [IO.FileMode]::Create)
 $archive = New-Object IO.Compression.ZipArchive($fileStream, [IO.Compression.ZipArchiveMode]::Create)
 $utf8 = New-Object Text.UTF8Encoding($false)
@@ -33,6 +34,7 @@ try {
     Add-ReleaseBytes 'package.json' ($utf8.GetBytes(($package | ConvertTo-Json -Depth 20) + "`n"))
     Add-ReleaseBytes '.npmrc' ($utf8.GetBytes("include=dev`n"))
     Add-ReleaseBytes 'CPANEL-UPDATE.txt' ([IO.File]::ReadAllBytes((Join-Path $PSScriptRoot 'CPANEL-UPDATE.txt')))
+    Add-ReleaseBytes 'SAFARI-ACCESS-FIX.txt' ([IO.File]::ReadAllBytes((Join-Path $PSScriptRoot 'SAFARI-ACCESS-FIX.txt')))
     Add-ReleaseBytes 'SHA256SUMS.txt' ($utf8.GetBytes(($manifest -join "`n") + "`n"))
 } finally { $archive.Dispose(); $fileStream.Dispose() }
 $verification = [IO.Compression.ZipFile]::OpenRead($archivePath)

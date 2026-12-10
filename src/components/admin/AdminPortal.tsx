@@ -1,3 +1,4 @@
+import { browserStorage } from '../../utils/browserCompatibility';
 /**
  * STS Management System
  * Main Executive Admin Portal Container
@@ -103,12 +104,12 @@ const COORDINATOR_NAV: PortalNavSection<CoordinatorTab>[] = [
 
 export const AdminPortal: React.FC<AdminPortalProps> = ({ navOpen, onCloseNavigation }) => {
   const [activeTab, setActiveTab] = useState<CoordinatorTab>(() => {
-    const savedTab = localStorage.getItem('sts-coordinator-active-tab');
+    const savedTab = browserStorage.getItem('sts-coordinator-active-tab');
     return (savedTab as CoordinatorTab) || 'OVERVIEW';
   });
 
   useEffect(() => {
-    localStorage.setItem('sts-coordinator-active-tab', activeTab);
+    browserStorage.setItem('sts-coordinator-active-tab', activeTab);
   }, [activeTab]);
   const [online, setOnline] = useState(() => navigator.onLine);
   useEffect(() => {

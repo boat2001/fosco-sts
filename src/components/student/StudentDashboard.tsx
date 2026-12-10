@@ -1,3 +1,4 @@
+import { browserStorage } from '../../utils/browserCompatibility';
 /**
  * STS Management System
  * Approved Student Main Dashboard Component
@@ -418,7 +419,7 @@ export const StudentDashboard: React.FC = () => {
 
     try {
       const storageKey = `sts_celebrated_school_${user.id}`;
-      const celebrated = localStorage.getItem(storageKey);
+      const celebrated = browserStorage.getItem(storageKey);
       if (celebrated !== assignedSchool.id) {
         setShowAssignmentCelebration(true);
       }
@@ -431,7 +432,7 @@ export const StudentDashboard: React.FC = () => {
     setShowAssignmentCelebration(false);
     if (user?.id && assignedSchool?.id) {
       try {
-        localStorage.setItem(`sts_celebrated_school_${user.id}`, assignedSchool.id);
+        browserStorage.setItem(`sts_celebrated_school_${user.id}`, assignedSchool.id);
       } catch {
         /* ignore storage errors */
       }
@@ -445,7 +446,7 @@ export const StudentDashboard: React.FC = () => {
 
     try {
       const storageKey = `sts_celebrated_level_${user.id}`;
-      const storedLevel = Number(localStorage.getItem(storageKey) || 0);
+      const storedLevel = Number(browserStorage.getItem(storageKey) || 0);
       if (storedLevel > 0 && storedLevel !== currentLevel) {
         // Student was promoted to a new level.
         setPromotionLevel(currentLevel);
@@ -461,7 +462,7 @@ const handleClosePromotionCelebration = () => {
     setPromotionLevel(null);
     if (user?.id && user?.level) {
       try {
-        localStorage.setItem(`sts_celebrated_level_${user.id}`, String(user.level));
+        browserStorage.setItem(`sts_celebrated_level_${user.id}`, String(user.level));
       } catch {
         /* ignore storage errors */
       }
@@ -475,7 +476,7 @@ const handleClosePromotionCelebration = () => {
 
     try {
       const storageKey = `sts_advanced_semester_${user.id}`;
-      const alreadyAdvanced = localStorage.getItem(storageKey) === 'true';
+      const alreadyAdvanced = browserStorage.getItem(storageKey) === 'true';
       if (alreadyAdvanced) return;
       setShowSemesterComplete(true);
     } catch {
@@ -500,7 +501,7 @@ const handleClosePromotionCelebration = () => {
         setShowSemesterComplete(false);
         setAdvanceMessage('Semester advanced! You will be redirected to the pending reassignment screen.');
         try {
-          localStorage.setItem(`sts_advanced_semester_${user.id}`, 'true');
+          browserStorage.setItem(`sts_advanced_semester_${user.id}`, 'true');
         } catch {
           /* ignore storage errors */
         }
@@ -523,7 +524,7 @@ const handleClosePromotionCelebration = () => {
 
       // Check first-time tour auto-launch
       const tourKey = `sts_tour_completed_v1_${user.id}`;
-      const hasCompletedTour = localStorage.getItem(tourKey);
+      const hasCompletedTour = browserStorage.getItem(tourKey);
       if (!hasCompletedTour) {
         setIsTourOpen(true);
       }
@@ -573,7 +574,7 @@ const handleClosePromotionCelebration = () => {
   const handleCloseTour = () => {
     setIsTourOpen(false);
     if (user?.id) {
-      localStorage.setItem(`sts_tour_completed_v1_${user.id}`, 'true');
+      browserStorage.setItem(`sts_tour_completed_v1_${user.id}`, 'true');
     }
   };
 

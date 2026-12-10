@@ -1,3 +1,4 @@
+import { createRequestId } from '../../utils/browserCompatibility';
 
 import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../../context/AuthContext';
@@ -130,6 +131,7 @@ export const AttendanceScannerModal: React.FC<AttendanceScannerModalProps> = ({
   // Camera stream refs
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
+  const cameraGeneration = useRef(0);
   const livenessIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const [isCameraActive, setIsCameraActive] = useState(false);
   const [isSubmittingAttendance, setIsSubmittingAttendance] = useState(false);
@@ -147,7 +149,7 @@ export const AttendanceScannerModal: React.FC<AttendanceScannerModalProps> = ({
   const noFaceDetectedSinceRef = useRef<number | null>(null);
   const lastFaceDetectionRef = useRef<FaceDetectionResult | null>(null);
   const stepsCompletedRef = useRef(0);
-  const attendanceRequestId = useRef(crypto.randomUUID());
+  const attendanceRequestId = useRef(createRequestId());
 
   // Detect BarcodeDetector support once
   useEffect(() => {
@@ -278,6 +280,7 @@ export const AttendanceScannerModal: React.FC<AttendanceScannerModalProps> = ({
   }, [concernCooldownSeconds]);
 
   const stopCamera = () => {
+    cameraGeneration.current++;
     if (barcodeLoopRef.current) {
       clearInterval(barcodeLoopRef.current);
       barcodeLoopRef.current = null;
@@ -296,6 +299,8 @@ export const AttendanceScannerModal: React.FC<AttendanceScannerModalProps> = ({
     }
     setIsCameraActive(false);
   };
+
+  useEffect(() => () => stopCamera(), []);
 
   // --- STEP 1: SCAN SCHOOL QR CODE ---
 
@@ -318,6 +323,7 @@ export const AttendanceScannerModal: React.FC<AttendanceScannerModalProps> = ({
   };
 
   const startBarcodeDetectionLoop = async () => {
+    const generation = cameraGeneration.current;
     const useNativeDetector = barcodeSupported;
 
     // Prepare the native BarcodeDetector when available (Chrome/Chromium).
@@ -326,12 +332,15 @@ export const AttendanceScannerModal: React.FC<AttendanceScannerModalProps> = ({
         const BD = (window as any).BarcodeDetector;
         barcodeDetectorRef.current = new BD({ formats: ['qr_code'] });
       } catch {
-        barcodeDetectorRef.current = new (window as any).BarcodeDetector();
+        // Some browsers expose the constructor but reject its options or formats.
+        // The canvas decoder below remains available in that case.
+        barcodeDetectorRef.current = null;
       }
     }
 
     if (barcodeLoopRef.current) clearInterval(barcodeLoopRef.current);
     barcodeLoopRef.current = setInterval(async () => {
+      if (generation !== cameraGeneration.current) return;
       const video = videoRef.current;
       if (!video) return;
 
@@ -377,7 +386,7 @@ export const AttendanceScannerModal: React.FC<AttendanceScannerModalProps> = ({
         }
       }
 
-      if (!value) return;
+      if (!value || generation !== cameraGeneration.current) return;
 
       // QR plaque encodes an app URL (?qr=TOKEN) or the raw token.
       let token = value;
@@ -403,22 +412,35 @@ export const AttendanceScannerModal: React.FC<AttendanceScannerModalProps> = ({
       return;
     }
 
+    stopCamera();
+    const generation = cameraGeneration.current;
     setQrStatus('SCANNING');
     setQrErrorMessage('');
 
     try {
+      if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+        setQrStatus('ERROR');
+        setQrErrorMessage('Camera access requires HTTPS and a supported browser. Open the secure site, or enter the school QR token manually.');
+        return;
+      }
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { width: 640, height: 480, facingMode: 'environment' },
         audio: false
       });
+      if (generation !== cameraGeneration.current) {
+        stream.getTracks().forEach(track => track.stop());
+        return;
+      }
       mediaStreamRef.current = stream;
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
         await videoRef.current.play().catch(() => undefined);
       }
+      if (generation !== cameraGeneration.current) return;
       setIsCameraActive(true);
       startBarcodeDetectionLoop();
     } catch (err) {
+      if (generation !== cameraGeneration.current) return;
       console.warn('Camera access error in QR scanner:', err);
       setQrStatus('ERROR');
       setQrErrorMessage(
@@ -631,7 +653,15 @@ export const AttendanceScannerModal: React.FC<AttendanceScannerModalProps> = ({
   // --- STEP 4: FACE LIVENESS & MATCHING (REAL FACE PRESENCE REQUIRED) ---
 
   const startFaceCamera = async () => {
+    stopCamera();
+    const generation = cameraGeneration.current;
     try {
+      if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+        setCameraLoading(false);
+        setFaceStatus('ERROR');
+        setFaceErrorMessage('Camera access requires HTTPS and a supported browser. Open the secure site to complete face verification.');
+        return;
+      }
       setCameraLoading(true);
       setFaceStatus('SCANNING');
       setFaceErrorMessage('');
@@ -654,12 +684,14 @@ export const AttendanceScannerModal: React.FC<AttendanceScannerModalProps> = ({
           audio: false
         });
       } catch {
+        if (generation !== cameraGeneration.current) return;
         try {
           stream = await navigator.mediaDevices.getUserMedia({
             video: { facingMode: 'user' },
             audio: false
           });
         } catch {
+          if (generation !== cameraGeneration.current) return;
           stream = await navigator.mediaDevices.getUserMedia({
             video: true,
             audio: false
@@ -667,6 +699,10 @@ export const AttendanceScannerModal: React.FC<AttendanceScannerModalProps> = ({
         }
       }
 
+      if (generation !== cameraGeneration.current) {
+        stream.getTracks().forEach(track => track.stop());
+        return;
+      }
       mediaStreamRef.current = stream;
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
@@ -682,17 +718,19 @@ export const AttendanceScannerModal: React.FC<AttendanceScannerModalProps> = ({
             return;
           }
           const onLoaded = () => {
+            clearTimeout(timeout);
             video.removeEventListener('loadedmetadata', onLoaded);
             video.removeEventListener('canplay', onLoaded);
             resolve();
           };
           video.addEventListener('loadedmetadata', onLoaded);
           video.addEventListener('canplay', onLoaded);
-          setTimeout(resolve, 1500);
+          const timeout = setTimeout(onLoaded, 1500);
         });
         await video.play().catch(() => {});
       }
 
+      if (generation !== cameraGeneration.current) return;
       // Pre-warm landmarker
       getFaceLandmarker().catch(() => {});
 
@@ -700,6 +738,7 @@ export const AttendanceScannerModal: React.FC<AttendanceScannerModalProps> = ({
       setStatusMessage('Position your face inside the frame');
       startFaceDetectionLoop();
     } catch (err: any) {
+      if (generation !== cameraGeneration.current) return;
       setCameraLoading(false);
       setFaceStatus('ERROR');
       const msg =
@@ -711,17 +750,19 @@ export const AttendanceScannerModal: React.FC<AttendanceScannerModalProps> = ({
   };
 
   const startFaceDetectionLoop = () => {
+    const generation = cameraGeneration.current;
     if (faceDetectionIntervalRef.current) {
       clearInterval(faceDetectionIntervalRef.current);
     }
     faceDetectionIntervalRef.current = setInterval(async () => {
-      if (faceDetectionBusyRef.current) return;
+      if (generation !== cameraGeneration.current || faceDetectionBusyRef.current) return;
       const video = videoRef.current;
       if (!video || !mediaStreamRef.current || video.readyState < 2 || video.videoWidth === 0) return;
       faceDetectionBusyRef.current = true;
 
       try {
         const result = await detectFaceInVideo(video);
+        if (generation !== cameraGeneration.current) return;
         lastFaceDetectionRef.current = result;
 
         if (result.detected && result.positionState !== 'MULTIPLE_FACES') {

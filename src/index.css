@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+@page {
+	size: A4 portrait;
+	margin: 0;
+}
+
+@media print {
+	html,
+	body {
+		width: 210mm;
+		height: 297mm;
+		margin: 0 !important;
+		background: #fff !important;
+	}
+
+	body * {
+		visibility: hidden !important;
+	}
+
+	#school-qr-print,
+	#school-qr-print * {
+		visibility: visible !important;
+	}
+
+	#school-qr-print {
+		position: fixed !important;
+		inset: 0 !important;
+		display: flex !important;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 9mm;
+		width: 210mm;
+		height: 297mm;
+		padding: 20mm;
+		background: #fff;
+		color: #111827;
+		text-align: center;
+		font-family: Georgia, 'Times New Roman', serif;
+		box-sizing: border-box;
+	}
+
+	#school-qr-print h1 {
+		max-width: 170mm;
+		margin: 0;
+		font-size: 24pt;
+		font-weight: 700;
+	}
+
+	#school-qr-print img {
+		width: 90mm;
+		height: 90mm;
+		image-rendering: pixelated;
+	}
+
+	#school-qr-print p {
+		margin: 0;
+		font-size: 13pt;
+	}
+}

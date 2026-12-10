@@ -15,7 +15,7 @@ Protected requests use `Authorization: Bearer <access-token>`. The server valida
 - `GET /api/schools`
 - `GET /api/checkin-settings`, `GET /api/checkin-status`
 - `POST /api/auth/login`, `POST /api/auth/register`, `POST /api/auth/password-recovery`, `POST /api/auth/password-reset`
-- `GET /api/cron/attendance-finalizer` requires the configured cron bearer secret or trusted Vercel cron headers.
+- `GET /api/cron/attendance-finalizer` requires the configured `CRON_SECRET` bearer token. Cron headers alone are insufficient.
 
 ## Protected Route Groups
 

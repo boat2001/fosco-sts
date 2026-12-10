@@ -1,0 +1,25 @@
+CPANEL MERIDIAN - GIT DEPLOYMENT
+
+Repository: https://github.com/boat2001/fosco-sts
+Branch: main
+Application/source directory within repository: . (repository root)
+Node.js: 22
+Package manager: npm
+Build command: npm run build
+Startup command: npm run start
+Run mode: Production
+
+Keep the existing Supabase and application environment variables in cPanel.
+NODE_ENV must be production. Preserve the platform-provided PORT.
+Install using npm ci --include=dev if an installation command is configurable.
+The committed .npmrc also includes build dependencies in Production mode.
+Do not select a previously uploaded ZIP folder as the Git source root.
+
+The build must show vite build and esbuild, and startup uses dist/server.cjs.
+If deployment instead shows sts-attendance or node --check server.cjs, cPanel
+is still using a different package/source directory.
+
+No production environment values or database records are in this repository.
+No schema reset or seed is needed merely to deploy an existing installation.
+Back up the current release and keep its environment settings before switching.
+Check /api/health, login and authorized data access after restarting the app.

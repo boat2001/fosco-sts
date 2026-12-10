@@ -1,4 +1,12 @@
 node_modules/
+artifacts/
+supabase/.temp/
+supabase/.branches/
+.vscode/
+.github/modernize/
+package-lock copy.json
+bun.lock
+.npm-cache/
 build/
 dist/
 coverage/

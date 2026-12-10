@@ -1,0 +1,76 @@
+STS MANAGEMENT SYSTEM - EXISTING CPANEL NODE APP UPDATE
+Prepared: 10 December 2026
+Target: sts.fosco.edu.gh / sts-management-system
+
+1. BACK UP THE EXISTING RELEASE
+Download a backup of the current application folder and retain the existing
+environment-variable settings. Keep the backup outside the public website folder.
+This archive updates application files; it contains no database or secret values.
+
+2. UPLOAD AND EXTRACT
+Upload the ZIP into the existing sts-management-system application root shown in
+File Manager. Extract there and overwrite matching application files. The ZIP has
+no enclosing folder: package.json, server.ts, src, public and dist belong directly
+inside sts-management-system. Do not create sts-management-system inside itself.
+Keep existing server-managed files, .env files and environment settings.
+Do not copy an old package.json, package-lock.json or dist over the new release.
+
+3. KEEP THE EXISTING NODE APP CONFIGURATION
+Node.js: 22
+Package manager: npm
+Run mode: Production
+Build command: npm run build
+Startup command: npm run start
+Application root: the existing sts-management-system folder
+The app must run with this directory as its working directory.
+
+Keep these existing environment variables, with their current server values:
+NODE_ENV=production
+SUPABASE_URL
+SUPABASE_SECRET_KEY
+SUPABASE_PUBLISHABLE_KEY
+PUBLIC_APP_URL=https://sts.fosco.edu.gh
+CRON_SECRET
+SUPABASE_JWKS_URL may remain configured; this release does not read it directly.
+SUPABASE_SERVICE_ROLE_KEY / SUPABASE_ANON_KEY are supported aliases, but do not
+add duplicate aliases with conflicting values. Keep the hosting-provided PORT.
+Never put server secrets into VITE_ variables.
+
+4. REINSTALL DEPENDENCIES, BUILD, THEN RESTART
+Use cPanel's dependency installation/deployment action, then its build action.
+If a terminal is available, run from the application root:
+  npm ci --include=dev
+  npm run build
+Then use Save & Restart / Restart for the existing Node application.
+The included .npmrc retains development dependencies because Vite and esbuild
+are needed at build time even though the application runs in Production mode.
+Do not reuse old node_modules or upload Windows node_modules to the Linux host.
+The ZIP includes a fresh dist build, but the existing build command remains valid.
+If installation cannot reach the official SheetJS CDN, check outbound HTTPS from
+the server; do not revert to the vulnerable npm xlsx 0.18.5 package.
+
+5. CHECK THE UPDATED SITE
+Open https://sts.fosco.edu.gh/api/health and confirm status=ok, storage=SUPABASE.
+Health confirms the selected storage mode, not actual database connectivity.
+Check login, student/staff/admin screens, school lists and an ordinary authorized
+read workflow against your existing Supabase data. Test attendance in a controlled
+session. Reload an installed PWA or close and reopen it to receive the new worker.
+If needed, use a hard refresh to bypass an older browser cache.
+The Node server runs attendance finalization every minute in production; do not
+add a duplicate cron job. External finalizer requests require the CRON_SECRET
+bearer token. Vercel schedule headers alone no longer authorize that endpoint.
+
+6. DATABASE AND ROLLBACK
+No database reset, seed or migration is executed by this package or build.
+Do not run a schema reset when updating an existing installation.
+If this update spans previously unapplied feature migrations, review those
+separately before enabling the corresponding feature.
+To roll back, restore the previous application files and matching lockfile,
+reinstall their dependencies, rebuild, then restart with the same environment.
+
+PACKAGING NOTES
+Includes the current application source and visual design, static face models,
+WASM assets, patched dependency lockfile and prebuilt frontend/backend.
+Does not change the hosting panel theme; the instructions match the supplied
+Meridian cPanel screens. Excludes .env values, local JSON data, node_modules,
+Vercel API bundles, diagnostic output, SQL reset scripts and source maps.

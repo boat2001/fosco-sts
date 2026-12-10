@@ -1,0 +1,38 @@
+﻿{
+    "date":  "2026-12-10",
+    "status":  "resolved",
+    "initialAdvisories":  8,
+    "metadata":  {
+                     "vulnerabilities":  {
+                                             "info":  0,
+                                             "low":  0,
+                                             "moderate":  0,
+                                             "high":  0,
+                                             "critical":  0,
+                                             "total":  0
+                                         },
+                     "dependencies":  {
+                                          "prod":  93,
+                                          "dev":  563,
+                                          "optional":  123,
+                                          "peer":  1,
+                                          "peerOptional":  0,
+                                          "total":  655
+                                      }
+                 },
+    "vulnerabilities":  {
+
+                        },
+    "changes":  [
+                    "Installed official SheetJS 0.20.3 vendor tarball",
+                    "Updated DOMPurify to 3.5.1 and Terser to 5.51.4; vulnerable cross-spawn removed from resolved tree",
+                    "Scoped Workbox glob override to 14.0.6; minimatch resolved to 11.0.12"
+                ],
+    "verification":  {
+                         "typescript":  "passed",
+                         "productionBuild":  "passed",
+                         "pwaPrecacheEntries":  82,
+                         "testsPassed":  67,
+                         "lockfileDryRun":  "passed"
+                     }
+}

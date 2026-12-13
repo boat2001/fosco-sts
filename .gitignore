@@ -19,6 +19,7 @@ api/index.js
 api/index.js.map
 .vercel-env-vars.json
 sts_db.json
+load-test-results.json
 vercel-*.json
 vercel-*.txt
 sts-deploy-*.txt
